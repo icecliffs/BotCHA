@@ -1,4 +1,4 @@
-package mathcaptcha
+package botcha
 
 import (
 	crand "crypto/rand"
@@ -171,7 +171,7 @@ func (s *Service) cleanupLocked(now time.Time) {
 func (s *Service) issueLocked(answer string) (string, error) {
 	raw := make([]byte, 16)
 	if _, err := crand.Read(raw); err != nil {
-		return "", fmt.Errorf("mathcaptcha: generate challenge id: %w", err)
+		return "", fmt.Errorf("botcha: generate challenge id: %w", err)
 	}
 	id := hex.EncodeToString(raw)
 

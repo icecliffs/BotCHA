@@ -1,4 +1,4 @@
-// Package mathcaptcha generates one-time math captcha challenges rendered as
+// Package botcha generates one-time math captcha challenges rendered as
 // standalone SVG images.
 //
 // It contains no web-framework or database dependency. Use GenerateProblem for
@@ -9,4 +9,4 @@
 // its data URI) in a login form, then call Verify with the challenge ID and the
 // user's integer answer. Every Verify attempt consumes the ID; issue a fresh
 // challenge after either a correct or incorrect answer.
-package mathcaptcha
+package botcha

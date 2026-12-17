@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BotCHA · 数学验证码 Demo</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #101828;
+      --muted: #667085;
+      --line: #e4e7ec;
+      --soft: #f2f4f7;
+      --blue: #2f5bdc;
+      --blue-dark: #1d3fb3;
+      --green: #067647;
+      --green-bg: #ecfdf3;
+      --red: #b42318;
+      --red-bg: #fef3f2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 10% 6%, #e8efff 0, transparent 32rem),
+        radial-gradient(circle at 92% 96%, #ede9fe 0, transparent 30rem),
+        linear-gradient(135deg, #f8fafc 0%, #f5f7ff 52%, #fafaff 100%);
+    }
+    .shell {
+      width: min(1080px, calc(100% - 40px));
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: clamp(32px, 6vw, 72px);
+      align-items: center;
+      padding: 44px 0;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 11px;
+      border: 1px solid #d7e0ff;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--blue-dark);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .eyebrow i { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px #dcfce7; }
+    h1 { margin: 20px 0 12px; font-size: clamp(34px, 4.4vw, 52px); line-height: 1.14; letter-spacing: -0.035em; }
+    h1 span { color: var(--blue); }
+    .lead { margin: 0; max-width: 29rem; color: var(--muted); font-size: 16px; line-height: 1.75; }
+    .points { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 10px; color: #344054; font-size: 14px; }
+    .points li { display: flex; align-items: center; gap: 9px; }
+    .points b { display: inline-flex; width: 18px; height: 18px; align-items: center; justify-content: center; border-radius: 50%; color: #fff; background: #6e85dd; font-size: 11px; }
+    .cmd { margin-top: 26px; display: inline-flex; gap: 10px; align-items: center; padding: 11px 14px; border: 1px solid #d0d5dd; border-radius: 10px; color: #344054; background: rgba(255, 255, 255, 0.78); font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .cmd small { color: var(--muted); font-family: inherit; }
+    .card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(228, 231, 236, 0.96);
+      border-radius: 22px;
+      box-shadow: 0 24px 70px rgba(15, 23, 42, 0.11), 0 2px 8px rgba(15, 23, 42, 0.04);
+      padding: clamp(22px, 3.2vw, 32px);
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+    .card-head h2 { margin: 0 0 4px; font-size: 20px; letter-spacing: -0.015em; }
+    .card-head p { margin: 0; color: var(--muted); font-size: 13px; }
+    .live { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 999px; background: var(--green-bg); color: var(--green); font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .live i { width: 6px; height: 6px; background: #12b76a; border-radius: 50%; }
+    .captcha-box {
+      position: relative;
+      border: 1px solid #e4e7ec;
+      border-radius: 14px;
+      background: #f8f9fc;
+      min-height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .captcha-box::before { content: ""; position: absolute; inset: 0; border-radius: 13px; box-shadow: inset 0 1px 3px rgba(16, 24, 40, 0.04); pointer-events: none; }
+    #captchaImage { display: block; width: 100%; height: auto; min-height: 174px; object-fit: contain; }
+    .captcha-meta { display: flex; justify-content: space-between; align-items: center; margin: 12px 2px 16px; color: var(--muted); font-size: 12px; }
+    #countdown { font-variant-numeric: tabular-nums; }
+    .text-btn { border: 0; background: transparent; color: var(--blue-dark); font: inherit; font-weight: 700; cursor: pointer; padding: 4px 2px; border-radius: 6px; }
+    .text-btn:hover { background: #eef2ff; }
+    .text-btn:disabled { opacity: 0.45; cursor: default; }
+    .answer-row { display: flex; gap: 10px; }
+    #answer {
+      flex: 1; min-width: 0; height: 46px; padding: 0 14px; border: 1px solid #d0d5dd; border-radius: 10px;
+      background: #fff; color: var(--ink); font: 17px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    #answer:focus { border-color: #758ce8; box-shadow: 0 0 0 4px rgba(47, 91, 220, 0.12); }
+    #verifyBtn {
+      height: 46px; padding: 0 22px; border: 0; border-radius: 10px; background: var(--blue); color: #fff;
+      font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 5px 12px rgba(47, 91, 220, 0.22);
+    }
+    #verifyBtn:hover { background: var(--blue-dark); }
+    #verifyBtn:disabled { opacity: 0.5; cursor: default; box-shadow: none; }
+    .status { min-height: 40px; margin-top: 14px; display: flex; align-items: center; padding: 8px 12px; border-radius: 9px; font-size: 13px; color: var(--muted); background: var(--soft); }
+    .status.is-success { color: var(--green); background: var(--green-bg); }
+    .status.is-error { color: var(--red); background: var(--red-bg); }
+    .status.is-warn { color: #93370d; background: #fffaeb; }
+    .foot { margin: 16px 0 0; color: #98a2b3; font-size: 11px; text-align: center; }
+    @media (max-width: 820px) {
+      .shell { grid-template-columns: 1fr; gap: 28px; padding: 28px 0; }
+      .lead { max-width: none; }
+      .cmd { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section>
+      <div class="eyebrow"><i></i>OPEN SOURCE · MIT</div>
+      <h1>让验证码，<br>先做一道<span>数学题</span>。</h1>
+      <p class="lead">BotCHA 把高数、线代、概率论和数论题变成登录时的验证码：Go 生成 SVG，答案留在服务端，一次性核验。开箱即用，零第三方依赖。</p>
+      <ul class="points">
+        <li><b>α</b>36 类随机题目模板，答案都是精确整数</li>
+        <li><b>β</b>纯 SVG 渲染，不依赖图片库或外部服务</li>
+        <li><b>γ</b>一次一题、过期清理、错误答案立即作废</li>
+      </ul>
+      <div class="cmd"><small>$</small> go run ./examples/http -addr :8080</div>
+    </section>
+
+    <section class="card" aria-label="BotCHA 本地演示">
+      <div class="card-head">
+        <div>
+          <h2>登录验证码</h2>
+          <p>请输入图中数学题的整数答案</p>
+        </div>
+        <span class="live"><i></i>本地 Demo</span>
+      </div>
+      <div class="captcha-box">
+        <img id="captchaImage" alt="数学验证码题目" loading="eager">
+      </div>
+      <div class="captcha-meta">
+        <span id="countdown">生成中…</span>
+        <button type="button" class="text-btn" id="refreshBtn">↻ 换一题</button>
+      </div>
+      <form class="answer-row" id="answerForm" autocomplete="off">
+        <input id="answer" name="answer" inputmode="numeric" aria-label="数学验证码答案" placeholder="填写整数答案，例如 10" />
+        <button id="verifyBtn" type="submit">验证 →</button>
+      </form>
+      <div class="status" id="status" role="status" aria-live="polite">正在加载题目…</div>
+      <p class="foot">服务端只下发 captcha_id 与 SVG，不包含答案；同一题只能验证一次。</p>
+    </section>
+  </main>
+
+  <script>
+    const image = document.getElementById('captchaImage');
+    const answer = document.getElementById('answer');
+    const form = document.getElementById('answerForm');
+    const refresh = document.getElementById('refreshBtn');
+    const verifyBtn = document.getElementById('verifyBtn');
+    const countdown = document.getElementById('countdown');
+    const statusEl = document.getElementById('status');
+
+    let captchaId = '';
+    let deadline = 0;
+    let timer = null;
+    let imageUrl = '';
+
+    function setStatus(text, kind) {
+      statusEl.textContent = text;
+      statusEl.className = 'status' + (kind ? ' is-' + kind : '');
+    }
+
+    function tick() {
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      if (left <= 0) {
+        countdown.textContent = '已过期 · 请换一题';
+        return;
+      }
+      countdown.textContent = left + 's 后过期';
+    }
+
+    async function loadCaptcha() {
+      if (timer) clearInterval(timer);
+      refresh.disabled = true;
+      verifyBtn.disabled = true;
+      captchaId = '';
+      setStatus('正在生成题目…', '');
+      countdown.textContent = '生成中…';
+      try {
+        const res = await fetch('/api/captcha', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (imageUrl) URL.revokeObjectURL(imageUrl);
+        imageUrl = URL.createObjectURL(new Blob([data.svg], { type: 'image/svg+xml' }));
+        image.src = imageUrl;
+        captchaId = data.captcha_id;
+        deadline = Date.now() + Number(data.expires_in) * 1000;
+        answer.value = '';
+        tick();
+        timer = setInterval(tick, 250);
+        verifyBtn.disabled = false;
+        setStatus('请输入图中算式的整数答案。', '');
+        answer.focus();
+      } catch (err) {
+        setStatus('加载失败：' + err.message + '，请点「换一题」重试。', 'error');
+      } finally {
+        refresh.disabled = false;
+      }
+    }
+
+    async function verifyAnswer(event) {
+      event.preventDefault();
+      if (!captchaId) return;
+      const value = answer.value.trim();
+      if (!value) {
+        setStatus('先填写答案，再点验证。', 'warn');
+        answer.focus();
+        return;
+      }
+      const id = captchaId;
+      captchaId = '';
+      verifyBtn.disabled = true;
+      try {
+        const res = await fetch('/api/captcha/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ captcha_id: id, answer: value }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          setStatus('验证通过，答对了！正在换下一题…', 'success');
+          if (timer) clearInterval(timer);
+          setTimeout(loadCaptcha, 1100);
+        } else {
+          setStatus('没答对，或题目已过期。已自动换一题，再试一次。', 'error');
+          if (timer) clearInterval(timer);
+          setTimeout(loadCaptcha, 900);
+        }
+      } catch (err) {
+        setStatus('请求失败：' + err.message + '，请换一题重试。', 'error');
+        refresh.disabled = false;
+      }
+    }
+
+    refresh.addEventListener('click', loadCaptcha);
+    form.addEventListener('submit', verifyAnswer);
+    loadCaptcha();
+  </script>
+</body>
+</html>

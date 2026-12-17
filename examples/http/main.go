@@ -1,26 +1,30 @@
 // Command http-demo is a tiny net/http service showing how to issue and verify
-// math captcha challenges with mathcaptcha.
+// math captcha challenges with BotCHA. It also serves a ready-to-use login-style
+// demo page at http://localhost:8080/.
 //
 // Run it with:
 //
 //	go run ./examples/http -addr :8080
 //
-// Then:
+// Then open http://localhost:8080/ in a browser. API:
 //
-//	curl -s localhost:8080/api/captcha | jq
-//	curl -s -X POST localhost:8080/api/captcha/verify \
-//	  -d '{"captcha_id":"...","answer":"42"}'
+//	GET  /api/captcha         -> {"captcha_id":"...","svg":"<svg ...>","expires_in":120}
+//	POST /api/captcha/verify  -> {"captcha_id":"...","answer":"42"}
 package main
 
 import (
+	_ "embed"
 	"encoding/json"
 	"flag"
 	"log"
 	"net/http"
 	"time"
 
-	"github.com/icecliffs/mathcaptcha"
+	botcha "github.com/icecliffs/BotCHA"
 )
+
+//go:embed index.html
+var indexHTML []byte
 
 type verifyRequest struct {
 	CaptchaID string `json:"captcha_id"`
@@ -38,19 +42,20 @@ func main() {
 	addr := flag.String("addr", ":8080", "HTTP listen address")
 	flag.Parse()
 
-	captchas := mathcaptcha.New(mathcaptcha.Options{TTL: 2 * time.Minute})
+	captchas := botcha.New(botcha.Options{TTL: 2 * time.Minute})
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		_, _ = w.Write(indexHTML)
+	})
 	mux.HandleFunc("GET /api/captcha", func(w http.ResponseWriter, r *http.Request) {
 		challenge, err := captchas.NewChallenge()
 		if err != nil {
-			http.Error(w, "failed to generate captcha", http.StatusInternalServerError)
+			writeJSON(w, http.StatusInternalServerError, map[string]any{"ok": false, "error": "failed to generate captcha"})
 			return
 		}
-		writeJSON(w, http.StatusOK, map[string]any{
-			"captcha_id": challenge.ID,
-			"svg":        challenge.SVG,
-			"expires_in": challenge.ExpiresIn,
-		})
+		writeJSON(w, http.StatusOK, challenge)
 	})
 	mux.HandleFunc("POST /api/captcha/verify", func(w http.ResponseWriter, r *http.Request) {
 		var payload verifyRequest
@@ -65,6 +70,6 @@ func main() {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true})
 	})
 
-	log.Printf("mathcaptcha demo listening on %s", *addr)
+	log.Printf("BotCHA demo: open http://localhost%s/ (listening on %s)", *addr, *addr)
 	log.Fatal(http.ListenAndServe(*addr, mux))
 }

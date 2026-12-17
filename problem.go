@@ -1,4 +1,4 @@
-package mathcaptcha
+package botcha
 
 import (
 	"fmt"
